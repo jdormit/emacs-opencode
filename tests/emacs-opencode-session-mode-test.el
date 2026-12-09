@@ -1,6 +1,7 @@
 ;;; emacs-opencode-session-mode-test.el --- Tests for session mode  -*- lexical-binding: t; -*-
 
 (require 'ert)
+(require 'delsel)
 (require 'emacs-opencode-session-mode)
 
 ;;; parse-command-input
@@ -599,6 +600,34 @@ session has afterwards."
     (goto-char (marker-position opencode-session--input-marker))
     (insert "email@expl")
     (should (null (opencode-session--agent-completion-bounds)))))
+
+;;; delete-selection
+
+(ert-deftest test-opencode-session-mode/typing-replaces-selected-input ()
+  "Typing over a selected input replaces it, and history is left alone."
+  (with-temp-buffer
+    (opencode-session-mode)
+    (opencode-session--ensure-markers)
+    (opencode-session--ensure-input-region)
+    (opencode-session--render-message
+     (opencode-message-create :id "m1" :role "assistant" :text "history"))
+    (let ((history (opencode-session-mode-test--transcript)))
+      (goto-char (marker-position opencode-session--input-marker))
+      (insert "typed input")
+      (let ((delete-selection-mode t)
+            (transient-mark-mode t)
+            (this-command 'opencode-session-self-insert))
+        (set-mark (marker-position opencode-session--input-start-marker))
+        (goto-char (point-max))
+        (activate-mark)
+        (delete-selection-pre-hook))
+      (should (equal (opencode-session--current-input) ""))
+      (should (equal (opencode-session-mode-test--transcript) history)))))
+
+(ert-deftest test-opencode-session-mode/delete-selection-properties ()
+  "Input-editing wrappers declare their delete-selection behavior."
+  (should (eq (get 'opencode-session-self-insert 'delete-selection) t))
+  (should (eq (get 'opencode-session-yank 'delete-selection) 'yank)))
 
 ;;; fork-message-id-at-point
 

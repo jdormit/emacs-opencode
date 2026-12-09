@@ -464,6 +464,9 @@ message, fork the whole session."
   (opencode-session--maybe-goto-input)
   (backward-delete-char-untabify arg))
 
+(put 'opencode-session-self-insert 'delete-selection t)
+(put 'opencode-session-yank 'delete-selection 'yank)
+
 (defun opencode-session-interrupt ()
   "Interrupt the active prompt for the current session."
   (interactive)
